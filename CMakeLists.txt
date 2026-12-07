@@ -73,6 +73,12 @@ message(STATUS "OpenBOR version: ${OPENBOR_VERSION}")
 #####################
 option(BUILD_GFX "Build with GFX support" ON)
 option(BUILD_VORBIS "Build with BUILD_VORBIS support" ON)
+# Linux only. A binary meant to be copied onto another machine cannot count on
+# that machine's libpng or libvpx being the versions it was linked against,
+# or on SDL2_gfx being installed at all. SDL2 itself stays dynamic on purpose:
+# the system's copy is the one that knows the local display server and, under
+# Steam, the one Steam Input hooks.
+option(BUILD_STATIC_DEPS "Link everything but SDL2 and libc statically (Linux)" OFF)
 
 ##############
 # COMMON
@@ -170,6 +176,14 @@ else ()
     # LINUX PLATORM
     #####################
     list(APPEND BOR_CFLAGS -D__LINUX__ -DLINUX)
+    if (BUILD_STATIC_DEPS)
+        # Named by hand rather than taken from pkg-config: SDL2_gfx's entry
+        # lists SDL2 too, and inside a -Bstatic group that would pull in
+        # libSDL2.a. loadgl.c opens libGL at run time, hence dl.
+        set(BOR_LDFLAGS
+                -Wl,-Bstatic SDL2_gfx vpx png16 vorbisfile vorbis ogg z
+                -Wl,-Bdynamic ${SDL2_LIBRARIES} m pthread dl)
+    endif ()
 endif ()
 
 #####################
