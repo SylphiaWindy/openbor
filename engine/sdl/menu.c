@@ -65,6 +65,10 @@ static int isWide = 0;
 #endif
 static int isFull = 0;
 static int dListTotal;
+// Rows the pak list has room for on screen. The list scrolls, so this is what
+// bounds the drawing -- not the number of paks, and not MAX_MODS_NUM.
+#define LIST_ROWS 18
+
 static int dListCurrentPosition;
 static int dListScrollPosition;
 static int which_logfile = OPENBOR_LOG;
@@ -322,7 +326,7 @@ static void PlayBGM()
 static int ControlMenu()
 {
 	int status = -1;
-	int dListMaxDisplay = 17;
+	int dListMaxDisplay = LIST_ROWS - 1;
 	bothnewkeys = 0;
 	inputrefresh(0);
 	switch(bothnewkeys)
@@ -386,7 +390,7 @@ static int ControlMenu()
 static int ControlBGM()
 {
 	int status = -2;
-	int dListMaxDisplay = 17;
+	int dListMaxDisplay = LIST_ROWS - 1;
 	bothnewkeys = 0;
 	inputrefresh(0);
 	switch(bothnewkeys)
@@ -535,9 +539,14 @@ static void drawMenu()
 
 	putscreen(vscreen,bgscreen,0,0,NULL);
 	if(dListTotal < 1) printText((isWide ? 30 : 8), (isWide ? 33 : 24), RED, 0, 0, "No Mods In Paks Folder!");
-	for(list = 0; list < dListTotal; list++)
+	// One row per visible line, and never past the end of the list. This used
+	// to run over every pak, indexing filelist[list + scroll]: once the list
+	// had scrolled, the last rows read past the array, found an empty name,
+	// and handed strlen() - 4 = -4 to safe_strncpy() as a size. Its zero
+	// padding then wiped the stack below listing[], return address included,
+	// so the crash left neither a backtrace nor a line in the log.
+	for(list = 0; list < LIST_ROWS && list + dListScrollPosition < dListTotal; list++)
 	{
-		if(list < MAX_MODS_NUM)
 		{
 		    int len = strlen(filelist[list+dListScrollPosition].filename)-4;
 			shift = 0;
@@ -614,9 +623,9 @@ static void drawBGMPlayer()
 	putscreen(vscreen,bgscreen,0,0,NULL);
 	putbox((isWide ? 286 : 155),(isWide ? 32 : 21),160,120,LIGHT_GRAY,vscreen,NULL);
 
-	for(list=0; list<dListTotal; list++)
+	// Same bound as drawMenu(), for the same reason.
+	for(list = 0; list < LIST_ROWS && list + dListScrollPosition < dListTotal; list++)
 	{
-		if(list<MAX_MODS_NUM)
 		{
 		    int len = strlen(filelist[list+dListScrollPosition].filename)-4;
 			shift = 0;
