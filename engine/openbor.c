@@ -34541,7 +34541,14 @@ void borShutdown(int status, char *msg, ...)
 
     enginecreditsScreen = 1;		//entry point for the engine credits screen.
 
-    if(status != 2)
+    // The credits draw with the game's fonts and screen, which do not exist
+    // until a pak has been started; quitting from the pak list -- a window
+    // close, Steam's exit and a SIGTERM all arrive as SDL_QUIT -- must not
+    // reach them. On this line they are spared only because display_credits()
+    // returns unless savedata.logo is 1 and the menu's own settings keep it
+    // at 0; the 7127 line defaults it to 1 and crashed here. Do not rely on
+    // that.
+    if(status != 2 && startup_done)
     {
         display_credits();
     }
