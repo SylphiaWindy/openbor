@@ -1193,6 +1193,63 @@ static int gamepad_owner(int port, s_playercontrols **playercontrols, int numpla
 // and in the pause menu -- the screens that belong to the engine rather than
 // to a particular player.
 int allow_default_keys(void);
+
+/*
+ * The name to print on the engine's own screens (the pak list, the BGM
+ * player, the log viewer) for one of the actions they listen to. Those
+ * screens take any pad in the fixed layout of gamepad_flags(), or the
+ * keyboard's default keys, so the name follows whichever is there: the
+ * layout's button when a pad is attached, the key when none is. Under SDL2's
+ * default the controller buttons are the ones that carry that letter, so a
+ * Nintendo pad's B is the button printed B; PlayStation pads get their own
+ * symbols' names.
+ */
+const char *control_menu_keyname(u64 flag)
+{
+    static const struct { u64 flag; SDL_GameControllerButton button; const char *key; } map[] = {
+        { FLAG_ATTACK,  SDL_CONTROLLER_BUTTON_B,          "A" },
+        { FLAG_ATTACK2, SDL_CONTROLLER_BUTTON_A,          "S" },
+        { FLAG_JUMP,    SDL_CONTROLLER_BUTTON_Y,          "D" },
+        { FLAG_SPECIAL, SDL_CONTROLLER_BUTTON_X,          "F" },
+        { FLAG_ESC,     SDL_CONTROLLER_BUTTON_RIGHTSTICK, "Escape" },
+    };
+    SDL_GameController *pad = NULL;
+    int port, i, ps;
+
+    for(i = 0; i < (int)(sizeof(map) / sizeof(map[0])); i++)
+    {
+        if(map[i].flag == flag) break;
+    }
+    if(i == (int)(sizeof(map) / sizeof(map[0]))) return "?";
+
+    if(usejoy)
+    {
+        for(port = 0; port < JOY_LIST_TOTAL && !pad; port++)
+        {
+            if(gamepad[port] && SDL_GameControllerGetAttached(gamepad[port])) pad = gamepad[port];
+        }
+    }
+    if(!pad) return map[i].key;
+
+    switch(SDL_GameControllerGetType(pad))
+    {
+        case SDL_CONTROLLER_TYPE_PS3:
+        case SDL_CONTROLLER_TYPE_PS4:
+        case SDL_CONTROLLER_TYPE_PS5:
+            ps = 1;
+            break;
+        default:
+            ps = 0;
+    }
+    switch(map[i].button)
+    {
+        case SDL_CONTROLLER_BUTTON_A: return ps ? "Cross"    : "A";
+        case SDL_CONTROLLER_BUTTON_B: return ps ? "Circle"   : "B";
+        case SDL_CONTROLLER_BUTTON_X: return ps ? "Square"   : "X";
+        case SDL_CONTROLLER_BUTTON_Y: return ps ? "Triangle" : "Y";
+        default:                      return "R3";
+    }
+}
 #endif
 
 void control_update(s_playercontrols ** playercontrols, int numplayers)
