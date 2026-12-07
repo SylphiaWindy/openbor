@@ -157,6 +157,9 @@ void set_default_joystick_keynames(int i);
 void reset_joystick_map(int i);
 char* get_joystick_name(const char* name);
 char *control_getkeyname(unsigned int keycode);
+#if SDL2 && !defined(__SWITCH__)
+const char *control_menu_keyname(u64 flag);
+#endif
 void control_update(s_playercontrols ** playercontrols, int numplayers);
 void control_rumble(int port, int ratio, int msec);
 int keyboard_getlastkey();
