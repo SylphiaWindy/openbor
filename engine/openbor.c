@@ -33644,6 +33644,28 @@ void inputrefresh(int playrecmode)
 
 }
 
+// True on the screens that belong to the engine rather than to a player:
+// outside a level except on the select screen, and in the pause menu. Taken
+// from later OpenBOR (7127), where the SDL control layer asks it which input
+// it may take from pads nobody has bound.
+int allow_default_keys(void)
+{
+    int allowed = 0;
+
+    // allow default keys if not playing a level and not in select screen
+    if (level == NULL)
+    {
+        allowed = !selectScreen;
+    }
+    // during levels only allow default keys in pause
+    else
+    {
+       allowed = _pause;
+    }
+
+    return allowed;
+}
+
 void execute_keyscripts()
 {
     int p;
