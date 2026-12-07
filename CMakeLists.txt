@@ -253,6 +253,18 @@ else ()
     # LINUX PLATORM
     #####################
     list(APPEND BOR_CFLAGS -D__LINUX__ -DLINUX)
+    # CMake links executables with -rdynamic unless policy CMP0065 says
+    # otherwise, and this file asks for 3.1 behaviour. That exported every
+    # global in the engine -- among them loadgl.c's own glEnable(),
+    # glGenTextures() and the rest, thin wrappers over pointers that stay null
+    # until the OpenGL backend is brought up. Steam's overlay is injected into
+    # the process and draws with GL; symbol lookup found the executable's
+    # wrappers ahead of libGL's functions, and its first buffer swap jumped
+    # through a null pointer. Nothing here loads plugins that need the
+    # engine's symbols, so do not export them.
+    if (POLICY CMP0065)
+        cmake_policy(SET CMP0065 NEW)
+    endif ()
     if (BUILD_STATIC_DEPS)
         # Named by hand rather than taken from pkg-config: SDL2_gfx's entry
         # lists SDL2 too, and inside a -Bstatic group that would pull in
