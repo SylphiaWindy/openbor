@@ -21,5 +21,6 @@ cmake-build*
 
 # Build directories used by build-switch.sh
 /build.switch/
+/build.linux/
 /build.debug/
 /build.dbg/
